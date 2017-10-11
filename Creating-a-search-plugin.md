@@ -320,3 +320,41 @@ There are four variables that get passed in. They are evident by their names and
 			$rows[] = $list;
 			}
 ```
+
+# Edit index.php file
+
+Edit the following file: ..\packages\friendlyit\search\index.php
+
+You must enter a description and initialize your plugin:
+
+```php
+
+<?php
+//  Announce your plugin:
+use Friendlyit\Search\Plugin\SearchNameofPlugin;
+
+use Friendlyit\Search\Plugin\SearchPagePlugin;
+use Friendlyit\Search\Plugin\SearchBlogPlugin;
+
+return [
+
+    'name' => 'friendlyit/search',
+    'type' => 'extension',
+    'autoload' => [
+  
+// -----------------------------------------------------
+
+	'events' => [
+
+        'boot' => function ($event, $app) {
+            $app->subscribe(
+                //  initialize your plugin (subscribe)
+                new SearchNameofPlugin,
+
+                new SearchPagePlugin,
+		new SearchBlogPlugin
+                
+            );
+        },
+
+```
