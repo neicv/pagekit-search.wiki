@@ -1,0 +1,17 @@
+# Description
+
+This document is about how to create a Search Plugin. You can use a Search Plugin to search through the database of your Pagekit site. To create a plugin, you will at least need two steps; an PHP file and a edit the following file: ..\packages\friendlyit\search\index.php.
+
+# PHP file
+
+The PHP file of your plugin is the most important file of the plugin. This is an example PHP file of a search plugin. The comments are included.
+
+<?php
+//First start with information about the Plugin and yourself. For example:
+/**
+ * @package     Joomla.Plugin
+ * @subpackage  Search.nameofplugin
+ *
+ * @copyright   Copyright
+ * @license     License, for example GNU/GPL
+ */
