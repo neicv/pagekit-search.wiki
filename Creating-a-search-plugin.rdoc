@@ -5,6 +5,7 @@ This document is about how to create a Search Plugin. You can use a Search Plugi
 # PHP file
 
 The PHP file of your plugin is the most important file of the plugin. This is an example PHP file of a search plugin. The comments are included.
+File location:  ..\packages\friendlyit\search\src\Plugin\SearchNameofPlugin.php
 
 ```php
 
@@ -43,7 +44,8 @@ class SearchNameofPlugin implements EventSubscriberInterface
     /**
      * @var Repository
      */
-    protected $pages;
+    // yourvariables
+    protected $yourvariables; //(eg. $pages for SearchPagePlugin)
 
     /**
      * @var Repository
@@ -78,7 +80,7 @@ class SearchNameofPlugin implements EventSubscriberInterface
 	}
 	
 	/**
-	 * Search content (articles).
+	 * Search content (Your content).
 	 * The SQL must return the following fields that are used in a common display
 	 * routine: href, title, section, created, text, browsernav.
 	 *
@@ -94,6 +96,7 @@ class SearchNameofPlugin implements EventSubscriberInterface
 	
 	public function onContentSearch(SearchEvent $event)
 	{ 
+               // Now retrieve the plugin parameters like this:
 		$params 	= App::module('friendlyit/search')->config('defaults');
 		$limit 		= isset($params['limit_search_result']) ? $params['limit_search_result'] : self::PAGES_PER_PAGE;
 		$markdown 	= isset($params['markdown_enabled']) ? $params['markdown_enabled'] : true ;
@@ -118,10 +121,11 @@ class SearchNameofPlugin implements EventSubscriberInterface
 				}
 			}
 		} 
-
+               // Use the PHP function trim to delete spaces in front of or at the back of the searching terms
 		$text = trim($text);
 		if ($text == '')
 		{
+                     // Return Array when nothing was filled in.
 			return array();
 		}
 		
@@ -190,22 +194,19 @@ class SearchNameofPlugin implements EventSubscriberInterface
 		}
 
 		$rows = array();
-			
+			// The database query; differs per situation! It will look something like this (example from Page search plugin):		
 			$type = 'page';
 			$b = self::STATUS_PUBLISHED;
 			$aid = 'a.id'; 
 			
 			$id_string = '"defaults":{"id":';
 			$matches['v00'] = "%{$type}%";
-			//$matches['v01'] = "%{$id_string}%".$aid; 			
 			$matches['v0'] = "$b";			
 			
 			$where = '(c.status = :v0) AND (' . $where;
 
 			if (!$b_sqlite) {$concatestr = 'CONCAT (\'%"defaults":{"id":\', cast(a.id as char),\'}%\')';}
 			else {$concatestr = '(\'%"defaults":{"id":\'|| cast(a.id as char) || \'}%\')';}
-			
-			//var_dump($dbname, $b_sqlite, $concatestr);
 			
 			$query = App::db()->createQueryBuilder()
 				->from('@system_page a')
@@ -263,7 +264,7 @@ class SearchNameofPlugin implements EventSubscriberInterface
 
 				foreach ($row as $article)
 				{
-					//if (EXSearchHelper::checkNoHTML($article, $searchText, array('text', 'title', 'metadesc', 'metakey')))
+					
 					if (EXSearchHelper::checkNoHTML($article, $searchText, array('text', 'title')))
 					{
 						$new_row[] = $article;
@@ -273,7 +274,7 @@ class SearchNameofPlugin implements EventSubscriberInterface
 				$results = array_merge($results, (array) $new_row);
 			}
 		}
-		
+		//Return the search results in an array
 		$event->setSearchData($results);
 		return array();
 	}
@@ -291,4 +292,31 @@ class SearchNameofPlugin implements EventSubscriberInterface
     }
 }
 
+```
+
+There are four variables that get passed in. They are evident by their names and use in the above code. What's not obvious is what the function should return: an array of objects that the search tool uses to display the results. The results could alternatively have been assembled like this.
+
+```php
+		$index = '0';
+		if (!empty($rows))
+			// -----  "PDO" -----
+			{
+				foreach ($rows as $key => $item)
+				{
+					$list[$index]= new \stdclass();
+					$list[$index]->title 	 		= $item['title'];
+					$list[$index]->metadesc 		= '';
+					$list[$index]->metakey 			= '';
+					$list[$index]->created			= $item['date'];
+					//$list[$index]->text 	 		= $item['text'];
+					$list[$index]->text 	 		= App::content()->applyPlugins($item['text'], ['item' => $item, 'markdown' => $markdown]);
+					$list[$index]->section			= __('Blog'); // PAGE NOT HAVING A SECTION
+					$list[$index]->catslug 			= '';
+					$list[$index]->browsernav 		= '';
+					$list[$index]->href	 			= App::url('@blog/id', ['id' => $item['id']], true);
+					$list[$index]->id		 		= $item['id'];
+					$index++;
+				}
+			$rows[] = $list;
+			}
 ```
